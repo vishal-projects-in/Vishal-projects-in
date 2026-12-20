@@ -476,6 +476,11 @@ export const KineticLyricsStage = React.memo(function KineticLyricsStage({
     let rafId = 0;
 
     const tick = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        rafId = 0;
+        return;
+      }
+
       const rawMs = getPreciseCurrentTimeMs();
       const effectiveMs = Math.max(0, rawMs + offsetRef.current);
       const snap = getVocalSyncSnapshot(lyricsDocRef.current, effectiveMs);
@@ -540,8 +545,29 @@ export const KineticLyricsStage = React.memo(function KineticLyricsStage({
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+      rafId = window.requestAnimationFrame(tick);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+    };
   }, [getPreciseCurrentTimeMs]);
 
   useEffect(() => {

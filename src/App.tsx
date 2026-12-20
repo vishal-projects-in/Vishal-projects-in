@@ -31,6 +31,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { BackgroundMode } from '@anuradev/capacitor-background-mode';
 import { AnimatePresence, motion } from 'motion/react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArtworkImage } from './components/ArtworkImage';
@@ -2402,6 +2403,95 @@ export default function App() {
       safeRegister('stop', null);
     };
   }, []);
+
+  // 4. Native Android Background & Screen-Off Playback (@anuradev/capacitor-background-mode)
+  // Safely no-ops on web browsers while keeping the Android WebView & audio awake when locked.
+  const backgroundModeEnabledRef = useRef(false);
+  useEffect(() => {
+    const cap =
+      typeof window !== 'undefined'
+        ? (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+        : undefined;
+    const isNativeAndroid = Boolean(cap?.isNativePlatform?.());
+    if (!isNativeAndroid) return;
+
+    const track = engine.currentTrack;
+    let cancelled = false;
+
+    const syncBackgroundMode = async () => {
+      try {
+        if (!track) {
+          if (backgroundModeEnabledRef.current) {
+            backgroundModeEnabledRef.current = false;
+            await BackgroundMode.disable();
+          }
+          return;
+        }
+
+        const title = formatMediaSessionTitle(track);
+        const text = formatMediaSessionArtistLine(track);
+
+        if (engine.isPlaying) {
+          if (!backgroundModeEnabledRef.current) {
+            try {
+              const perm = await BackgroundMode.checkNotificationsPermission();
+              if (perm.notifications !== 'granted') {
+                await BackgroundMode.requestNotificationsPermission();
+              }
+            } catch {
+              // Proceed even if permission prompt is unavailable on older Android versions
+            }
+            if (cancelled) return;
+            await BackgroundMode.enable({
+              title,
+              text,
+              subText: 'Vishal Wave',
+              resume: true,
+              silent: false,
+              hidden: false,
+              disableWebViewOptimization: true,
+              allowMicrophoneInBackground: false,
+              autoStartOnBackground: true,
+              visibility: 'public',
+              channelName: 'Background Playback',
+              channelDescription: 'Keeps music playing smoothly when the screen is off',
+            });
+            backgroundModeEnabledRef.current = true;
+            try {
+              await BackgroundMode.disableWebViewOptimizations();
+            } catch {
+              // Optional optimization hint; safe to ignore on unsupported devices
+            }
+          } else {
+            await BackgroundMode.updateNotification({
+              title,
+              text,
+              subText: 'Vishal Wave',
+            });
+          }
+        } else if (backgroundModeEnabledRef.current) {
+          await BackgroundMode.updateNotification({
+            title,
+            text: `Paused · ${text}`,
+            subText: 'Vishal Wave',
+          });
+        }
+      } catch {
+        // Safely ignore plugin errors on web or restricted OEM states without crashing playback
+      }
+    };
+
+    void syncBackgroundMode();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    engine.isPlaying,
+    engine.currentTrack?.id,
+    engine.currentTrack?.title,
+    engine.currentTrack?.artist,
+    engine.currentTrack?.album,
+  ]);
 
   // Refs for stable companion video player callbacks synchronized to the master audio clock
   const masterPlayingRef = useRef(engine.isPlaying);

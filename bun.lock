@@ -5,6 +5,7 @@
     "": {
       "name": "react-example",
       "dependencies": {
+        "@anuradev/capacitor-background-mode": "^8.2.1",
         "@capacitor/android": "^9.2.0",
         "@capacitor/cli": "^9.2.0",
         "@capacitor/core": "^9.2.0",
@@ -36,6 +37,8 @@
     },
   },
   "packages": {
+    "@anuradev/capacitor-background-mode": ["@anuradev/capacitor-background-mode@8.2.1", "", { "peerDependencies": { "@capacitor/core": ">=8.0.0" } }, "sha512-dAPqu/nHV1ddp3GbWlC/tbD5np36DVesLHo8w13eZRY2QHzncdIgmL/X2WxMFkGDxB0vsZt6VIazFa0TMmhbRg=="],
+
     "@apideck/better-ajv-errors": ["@apideck/better-ajv-errors@0.3.7", "", { "dependencies": { "jsonpointer": "^5.0.1", "leven": "^3.1.0" }, "peerDependencies": { "ajv": ">=8" } }, "sha512-TajUJwGWbDwkCx/CZi7tRE8PVB7simCvKJfHUsSdvps+aTM/PDPP4gkLmKnc+x3CE//y9i/nj74GqdL/hwk7Iw=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.17", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.17", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA=="],

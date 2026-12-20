@@ -153,6 +153,7 @@ jobs:
                 { name: "android.permission.WAKE_LOCK" },
                 { name: "android.permission.FOREGROUND_SERVICE" },
                 { name: "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" },
+                { name: "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" },
                 { name: "android.permission.POST_NOTIFICATIONS" },
                 { name: "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" },
                 { name: "android.permission.READ_MEDIA_AUDIO" },

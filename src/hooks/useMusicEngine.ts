@@ -1203,11 +1203,22 @@ export function useMusicEngine({
       return true;
     };
 
+    let bgWatchdogTimer: number | null = null;
+    const clearBgWatchdog = () => {
+      if (bgWatchdogTimer !== null) {
+        window.clearInterval(bgWatchdogTimer);
+        bgWatchdogTimer = null;
+      }
+    };
+
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
         const activeNow = (isPlayingRef.current || pausedByBgSuspensionRef.current) && !backgroundUserPausedRef.current;
         wasPlayingBeforeBackgroundRef.current = activeNow;
-        if (!activeNow) return;
+        if (!activeNow) {
+          clearBgWatchdog();
+          return;
+        }
 
         if (isHtmlAudioMode(playbackModeRef.current) && audioRef.current) {
           dspRef.current?.setPlayingState(true);
@@ -1217,16 +1228,40 @@ export function useMusicEngine({
           }
           syncMediaSessionPosition(audioRef.current.currentTime || currentTimeRef.current, durationRef.current, true);
         } else if (playbackModeRef.current === 'youtube') {
-          if (handoffToPreloadedFullAudio()) return;
-          // Clear foreground stall timer so hidden iframe isn't force-reloaded repeatedly
-          if (ytStallTimerRef.current !== null) {
-            window.clearTimeout(ytStallTimerRef.current);
-            ytStallTimerRef.current = null;
+          if (handoffToPreloadedFullAudio()) {
+            // Continue into watchdog below for screen-off resilience
+          } else {
+            // Clear foreground stall timer so hidden iframe isn't force-reloaded repeatedly
+            if (ytStallTimerRef.current !== null) {
+              window.clearTimeout(ytStallTimerRef.current);
+              ytStallTimerRef.current = null;
+            }
+            syncMediaSessionPosition(currentTimeRef.current, durationRef.current, true);
           }
-          syncMediaSessionPosition(currentTimeRef.current, durationRef.current, true);
         }
+
+        // Lightweight screen-off watchdog: keep DSP AudioContext awake and recover unexpected pauses
+        clearBgWatchdog();
+        bgWatchdogTimer = window.setInterval(() => {
+          if (document.visibilityState !== 'hidden') {
+            clearBgWatchdog();
+            return;
+          }
+          if (!wasPlayingBeforeBackgroundRef.current || backgroundUserPausedRef.current || isTransitioningTrackRef.current) {
+            return;
+          }
+          if (isHtmlAudioMode(playbackModeRef.current) && audioRef.current) {
+            dspRef.current?.resumeIfSuspended();
+            const canPlaySource = playbackModeRef.current === 'offline_blob' || isOnlineRef.current;
+            if (audioRef.current.paused && !audioRef.current.ended && canPlaySource) {
+              audioRef.current.play().catch(() => undefined);
+            }
+          }
+        }, 4000);
         return;
       }
+
+      clearBgWatchdog();
 
       // Returned to foreground (screen unlocked / tab focused):
       // Never pause web audio (audioRef.current) on visibilitychange!
@@ -1271,7 +1306,10 @@ export function useMusicEngine({
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearBgWatchdog();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [revokeObjectUrls, syncClockAnchor, syncMediaSessionPosition]);
 
   const applyEffectiveVolume = useCallback((vol: number) => {
