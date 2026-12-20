@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.vishalwave.music'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.vishalwave.music"
+        minSdk 23
+        targetSdk 34
+        versionCode 3
+        versionName "3.0.0"
+
+        manifestPlaceholders = [
+            hostName: "ais-pre-eohf4b4ipexjamnacl4f3c-737734429243.asia-southeast1.run.app",
+            defaultUrl: "https://ais-pre-eohf4b4ipexjamnacl4f3c-737734429243.asia-southeast1.run.app/",
+            launcherName: "Vishal Wave"
+        ]
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.browser:browser:1.8.0'
+}

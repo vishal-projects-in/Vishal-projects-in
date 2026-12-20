@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="vwBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d0b1a"/>
+      <stop offset="55%" stop-color="#141029"/>
+      <stop offset="100%" stop-color="#080811"/>
+    </linearGradient>
+    <linearGradient id="vwWave" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff2a9d"/>
+      <stop offset="52%" stop-color="#b84dff"/>
+      <stop offset="100%" stop-color="#2ecbff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#vwBg)"/>
+  <circle cx="256" cy="256" r="186" fill="none" stroke="url(#vwWave)" stroke-width="14" opacity="0.32"/>
+  <g fill="url(#vwWave)">
+    <rect x="122" y="216" width="32" height="80" rx="16"/>
+    <rect x="174" y="156" width="34" height="200" rx="17"/>
+    <rect x="230" y="114" width="38" height="284" rx="19"/>
+    <rect x="290" y="168" width="34" height="176" rx="17"/>
+    <rect x="344" y="206" width="32" height="100" rx="16"/>
+  </g>
+</svg>

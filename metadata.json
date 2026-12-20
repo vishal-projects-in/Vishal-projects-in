@@ -1,0 +1,8 @@
+{
+  "name": "Remix PulseWave Music",
+  "description": "High-quality YouTube music streaming player with live song search, custom playlists, liked tracks, and offline listening support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

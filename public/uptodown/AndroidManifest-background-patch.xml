@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vishal Wave — AndroidManifest TWA Media & Notification Configuration Reference
+  Merge these permissions inside <manifest> when building your Bubblewrap / TWA APK
+  for supported local audio playback media controls and release notifications.
+  Note: Background playback applies only to user-imported local audio files and does
+  not bypass YouTube IFrame Player playback policies.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.vishalwave.music">
+
+    <!-- Network Connectivity -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Foreground Media Controls for Supported Local Audio Playback -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
+    <!-- Media Notifications & Release Alerts (Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:label="Vishal Wave"
+        android:usesCleartextTraffic="false">
+
+        <!-- Trusted Web Activity default entry URL (replace if you deploy to a custom domain) -->
+        <meta-data
+            android:name="android.support.customtabs.trusted.DEFAULT_URL"
+            android:value="https://ais-pre-eohf4b4ipexjamnacl4f3c-737734429243.asia-southeast1.run.app/" />
+        <meta-data
+            android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR"
+            android:resource="@android:color/white" />
+    </application>
+</manifest>

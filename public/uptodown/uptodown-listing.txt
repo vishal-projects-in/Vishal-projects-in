@@ -1,0 +1,71 @@
+======================================================================
+VISHAL WAVE — ANDROID RELEASE & STORE LISTING SHEET
+======================================================================
+
+App Name:          Vishal Wave
+Package Name:      com.vishalwave.music
+Version:           3.0.0 (Version Code: 3)
+Category:          Multimedia / Music & Audio
+License:           Free
+Developer:         Vishal Nyk
+Developer Social:  https://www.instagram.com/vishall.nyk___
+Target Android:    Android 6.0+ (minSdkVersion 23, targetSdkVersion 34)
+APK Format:        Signed Android TWA APK (Bubblewrap CLI)
+Published URL:     https://ais-pre-uoqtpu4uyljekwkmcoz5dy-737734429243.asia-southeast1.run.app
+
+----------------------------------------------------------------------
+SHORT DESCRIPTION
+----------------------------------------------------------------------
+Stream music via official YouTube playback across Indian and global
+languages with synchronized 3D lyrics, Top Artists, Spotify playlist
+sync, and a Local Audio Vault for your own offline files.
+
+----------------------------------------------------------------------
+FULL DESCRIPTION
+----------------------------------------------------------------------
+Vishal Wave is a Liquid Glass music player crafted by Vishal Nyk for
+listeners across Sandalwood (Kannada), Bollywood (Hindi), Tollywood
+(Telugu), Kollywood (Tamil), Punjabi, and English music.
+
+KEY FEATURES:
+• Official YouTube Playback & Language Radios: Stream official YouTube
+  music and videos with curated mood radios, smart anti-repeat queues,
+  favorites, custom playlists, and recently played history.
+• Synchronized 3D Kinetic Lyrics: Multi-provider lyrics viewer supporting
+  synced word/line lyrics and plain lyrics where available, with honest
+  provider status indicators and manual sync offset calibration.
+• Local Audio Vault (Offline Playback): Import your own MP3, FLAC, WAV,
+  or M4A audio files directly from your device for offline playback with
+  a 5-band Equalizer, Bass Boost, spatial DSP effects, and lockscreen
+  media controls.
+• Daily Homepage Updates: Daily-refreshed New Releases and Most Watched
+  collections across all languages, plus in-app release notifications.
+• Top Artists Circle Bar: Browse top Singers, Musicians/Composers, and
+  Lyricists across Sandalwood, Bollywood, Tollywood, Kollywood, Punjabi,
+  and English catalogs.
+• Spotify Playlist & Liked Track Sync: Connect your Spotify account via
+  OAuth (or import public open.spotify.com links) to match playlists and
+  liked tracks inside Vishal Wave.
+• Guest Profile & Liquid Glass UI: Personalize your listener name and
+  profile picture with smooth animations and customizable color themes.
+
+----------------------------------------------------------------------
+CHANGELOG (v3.0.0)
+----------------------------------------------------------------------
+- White animated Vishal Wave startup logo splash screen
+- Guest Profile setup with custom display name and avatar upload
+- Daily New Releases & Most Watched homepage updates
+- Top Artists circle bar with studio portraits across all languages
+- Step-by-step Back navigation guard
+- Local Audio Vault for offline playback of user-imported audio files
+- Hardened Android TWA packaging (API 23–34) and security controls
+
+----------------------------------------------------------------------
+ANDROID PERMISSIONS USED
+----------------------------------------------------------------------
+- android.permission.INTERNET
+- android.permission.ACCESS_NETWORK_STATE
+- android.permission.FOREGROUND_SERVICE
+- android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+- android.permission.WAKE_LOCK
+- android.permission.POST_NOTIFICATIONS

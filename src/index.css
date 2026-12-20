@@ -1,0 +1,727 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Dynamic Vishal Wave Color & Luminous Liquid Glass Tokens */
+    --vw-primary: #ff2a9d;
+    --vw-secondary: #b84dff;
+    --vw-tertiary: #2ecbff;
+    --vw-glow: rgba(255, 42, 157, 0.38);
+    --vw-glow-secondary: rgba(46, 203, 255, 0.28);
+    --vw-glass-blur: 18px;
+    --vw-glass-sheen: 0.28;
+    --vw-aurora-opacity: 0.85;
+    --vw-anim-speed: 1;
+    --vw-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+    --vw-glass-strong-bg: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.17) 0%,
+      rgba(32, 30, 58, 0.56) 52%,
+      rgba(20, 22, 44, 0.68) 100%
+    );
+    --vw-glass-border: rgba(255, 255, 255, 0.26);
+    --vw-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 0 rgba(255, 255, 255, 0.08);
+    --vw-canvas-bg: #0b0a18;
+  }
+
+  html,
+  body {
+    font-family: var(--font-body);
+    background-color: var(--vw-canvas-bg);
+    color: #ffffff;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Visual material presets — Luminous Translucent Liquid Glass */
+.vw-theme-liquid_glass {
+  --vw-glass-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.06) 58%,
+    color-mix(in srgb, var(--vw-tertiary) 12%, rgba(255, 255, 255, 0.05)) 100%
+  );
+  --vw-glass-strong-bg: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    color-mix(in srgb, var(--vw-primary) 16%, rgba(30, 32, 58, 0.55)) 52%,
+    color-mix(in srgb, var(--vw-tertiary) 14%, rgba(18, 22, 42, 0.66)) 100%
+  );
+  --vw-glass-border: rgba(255, 255, 255, 0.28);
+  --vw-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 0 rgba(255, 255, 255, 0.10);
+  --vw-canvas-bg: #0b0c1b;
+}
+
+.vw-theme-neon_sync {
+  --vw-glass-bg: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--vw-primary) 24%, rgba(255, 255, 255, 0.12)) 0%,
+    color-mix(in srgb, var(--vw-tertiary) 16%, rgba(22, 18, 44, 0.48)) 100%
+  );
+  --vw-glass-strong-bg: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--vw-primary) 24%, rgba(255, 255, 255, 0.14)) 0%,
+    color-mix(in srgb, var(--vw-secondary) 22%, rgba(20, 18, 42, 0.64)) 100%
+  );
+  --vw-glass-border: color-mix(in srgb, var(--vw-primary) 50%, rgba(255, 255, 255, 0.26));
+  --vw-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.34);
+  --vw-canvas-bg: #09071a;
+}
+
+.vw-theme-deep_oled {
+  --vw-glass-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.035) 100%);
+  --vw-glass-strong-bg: linear-gradient(160deg, rgba(24, 24, 38, 0.78) 0%, rgba(10, 10, 18, 0.86) 100%);
+  --vw-glass-border: rgba(255, 255, 255, 0.18);
+  --vw-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.20);
+  --vw-canvas-bg: #04040a;
+}
+
+/* Signature atmospheric dynamic color-synced ambient canvas */
+.pulse-ambient-bg {
+  background-color: var(--vw-canvas-bg);
+  background-image:
+    radial-gradient(70% 54% at 88% 8%, var(--vw-glow) 0%, transparent 72%),
+    radial-gradient(62% 52% at 10% 82%, var(--vw-glow-secondary) 0%, transparent 74%),
+    radial-gradient(45% 40% at 50% 42%, color-mix(in srgb, var(--vw-secondary) 16%, transparent) 0%, transparent 75%);
+}
+
+.bg-pulse-gradient {
+  background: linear-gradient(135deg, var(--vw-primary) 0%, var(--vw-secondary) 52%, var(--vw-tertiary) 100%);
+}
+
+.bg-pulse-gradient-horizontal {
+  background: linear-gradient(90deg, var(--vw-primary) 0%, var(--vw-secondary) 55%, var(--vw-tertiary) 100%);
+}
+
+.shadow-pulse-glow {
+  box-shadow: 0 8px 26px -6px var(--vw-glow), 0 0 18px -4px var(--vw-glow-secondary);
+}
+
+/* Luminous Refractive Liquid Glass surfaces (buttery 60fps, zero nested backdrop-filter stalls) */
+.glass-surface {
+  background: var(--vw-glass-bg);
+  backdrop-filter: blur(min(var(--vw-glass-blur), 12px)) saturate(145%);
+  -webkit-backdrop-filter: blur(min(var(--vw-glass-blur), 12px)) saturate(145%);
+  border: 1px solid var(--vw-glass-border);
+  box-shadow: var(--vw-glass-highlight);
+}
+
+.glass-surface-strong {
+  background: var(--vw-glass-strong-bg);
+  backdrop-filter: blur(min(var(--vw-glass-blur), 14px)) saturate(155%);
+  -webkit-backdrop-filter: blur(min(var(--vw-glass-blur), 14px)) saturate(155%);
+  border: 1px solid var(--vw-glass-border);
+  box-shadow: var(--vw-glass-highlight), 0 12px 30px -10px rgba(0, 0, 0, 0.36);
+}
+
+/* Dedicated Translucent Liquid Glass Player Shell (NO nested backdrop-filter — zero hang!) */
+.vw-player-liquid-shell {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--vw-primary) 28%, rgba(28, 30, 56, 0.88)) 0%,
+    color-mix(in srgb, var(--vw-secondary) 24%, rgba(22, 26, 52, 0.86)) 50%,
+    color-mix(in srgb, var(--vw-tertiary) 26%, rgba(18, 24, 48, 0.90)) 100%
+  );
+  contain: layout style paint;
+}
+
+.vw-player-glass-dock {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.09) 48%,
+    color-mix(in srgb, var(--vw-primary) 18%, rgba(24, 24, 48, 0.62)) 100%
+  );
+  backdrop-filter: blur(12px) saturate(155%);
+  -webkit-backdrop-filter: blur(12px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.48),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.14),
+    0 16px 36px -12px rgba(0, 0, 0, 0.34);
+  transform: translateZ(0);
+}
+
+.vw-liquid-glass-hero {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.20) 0%,
+    color-mix(in srgb, var(--vw-primary) 20%, rgba(30, 26, 58, 0.68)) 48%,
+    color-mix(in srgb, var(--vw-tertiary) 20%, rgba(20, 24, 48, 0.78)) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.48),
+    0 14px 34px -10px var(--vw-glow);
+  contain: layout paint;
+}
+
+/* Ultra-lightweight card surface for dense scrolling carousels */
+.glass-card-fast {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(24, 26, 48, 0.56) 100%);
+  border: 1px solid var(--vw-glass-border);
+  box-shadow: var(--vw-glass-highlight);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+
+.glass-card-fast:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+/* Zero-backdrop-filter glossy glass button — cuts 40+ GPU render passes down to 0! */
+.glass-button {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.10) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.40);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease;
+}
+
+.glass-button:active {
+  transform: scale(0.96);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Sleek orb progress & volume sliders */
+input[type='range'].pulse-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].pulse-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+}
+
+input[type='range'].pulse-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: var(--vw-primary);
+  border: 3px solid #ffffff;
+  margin-top: -6.5px;
+  box-shadow: 0 0 14px var(--vw-glow);
+}
+
+input[type='range'].pulse-slider::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: var(--vw-primary);
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 14px var(--vw-glow);
+}
+
+/* Shining & Animating Vishal Wave Logo + 100% GPU-Composited Zero-Layout Motion */
+.vw-shining-text {
+  background: linear-gradient(
+    105deg,
+    #ffffff 0%,
+    #a5f3fc 26%,
+    var(--vw-primary) 50%,
+    #ffffff 64%,
+    var(--vw-tertiary) 86%,
+    #ffffff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes vw-shine-sweep {
+  0% {
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  42% {
+    transform: translate3d(240%, 0, 0) skewX(-22deg);
+    opacity: 1;
+  }
+  46%,
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.vw-shine-sweep {
+  contain: layout paint;
+}
+
+.vw-shine-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.52), transparent);
+  animation: vw-shine-sweep calc(3.4s / var(--vw-anim-speed)) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Pure GPU transform: scaleY wave bars — ZERO layout thrashing! */
+@keyframes vw-wave-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.26);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleY(0.95);
+    opacity: 1;
+  }
+}
+
+.vw-wave-bar {
+  height: 100%;
+  transform-origin: bottom center;
+  animation: vw-wave-bounce calc(1.25s / var(--vw-anim-speed)) ease-in-out infinite;
+  will-change: transform;
+}
+
+.vw-wave-bar-lg {
+  height: 100%;
+  transform-origin: bottom center;
+  animation: vw-wave-bounce calc(1.15s / var(--vw-anim-speed)) ease-in-out infinite;
+  will-change: transform;
+}
+
+.vw-wave-bar-fast {
+  animation-duration: calc(0.68s / var(--vw-anim-speed));
+}
+
+@keyframes vw-halo-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale3d(0.97, 0.97, 1);
+  }
+  50% {
+    opacity: 0.88;
+    transform: scale3d(1.04, 1.04, 1);
+  }
+}
+
+.vw-logo-halo {
+  animation: vw-halo-breathe calc(3.2s / var(--vw-anim-speed)) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ken-burns-portrait {
+  0% {
+    transform: scale3d(1.03, 1.03, 1);
+  }
+  50% {
+    transform: scale3d(1.09, 1.09, 1);
+  }
+  100% {
+    transform: scale3d(1.03, 1.03, 1);
+  }
+}
+
+@keyframes bass-thump {
+  0%,
+  100% {
+    transform: scale3d(1, 1, 1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale3d(1.08, 1.08, 1);
+    opacity: 0.85;
+  }
+}
+
+.animate-vinyl-spin {
+  animation: slow-spin calc(28s / var(--vw-anim-speed)) linear infinite;
+  will-change: transform;
+}
+
+.animate-ken-burns {
+  animation: ken-burns-portrait calc(22s / var(--vw-anim-speed)) ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-bass-pulse {
+  animation: bass-thump calc(1.3s / var(--vw-anim-speed)) ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Smooth YouTube video scaling without heavy GPU layer promotion that crashes mobile WebViews */
+.yt-video-fill iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%) scale(1.18);
+  pointer-events: none;
+  border: 0;
+}
+
+.yt-video-fullscreen-zoom iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%) scale(1.08);
+  pointer-events: none;
+  border: 0;
+}
+
+.yt-video-fit iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* 3D Kinetic Typography Lyrics Engine */
+.font-kinetic {
+  font-family: 'Anton', 'Plus Jakarta Sans', Impact, 'Arial Black', sans-serif;
+  letter-spacing: 0.015em;
+  line-height: 0.9;
+}
+
+.kinetic-stage-3d {
+  perspective: 950px;
+  perspective-origin: 50% 50%;
+}
+
+.kinetic-world-3d {
+  transform-style: preserve-3d;
+  will-change: transform, filter;
+}
+
+@keyframes kinetic-word-slam {
+  0% {
+    opacity: 0.15;
+    transform: translate3d(0, 22px, 120px) scale3d(1.34, 1.34, 1) rotateX(-20deg);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, 4px, 32px) scale3d(1.06, 1.06, 1) rotateX(-4deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 12px) scale3d(0.98, 0.98, 1) rotateX(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1) rotateX(0deg);
+  }
+}
+
+@keyframes kinetic-word-flip {
+  0% {
+    opacity: 0.15;
+    transform: translate3d(-22px, 14px, -60px) rotateY(-40deg) rotateZ(-6deg) scale3d(0.8, 0.8, 1);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(0deg) rotateZ(0deg) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes kinetic-word-slide {
+  0% {
+    opacity: 0.15;
+    transform: translate3d(32px, 0, 48px) skewX(-10deg) scale3d(1.12, 1.12, 1);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes kinetic-blur-burst {
+  0% {
+    filter: blur(5px) brightness(1.28);
+  }
+  40% {
+    filter: blur(1.5px) brightness(1.1);
+  }
+  100% {
+    filter: blur(0px) brightness(1);
+  }
+}
+
+.kinetic-enter-slam {
+  animation: kinetic-word-slam var(--kw-enter-ms, 85ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kinetic-enter-flip {
+  animation: kinetic-word-flip var(--kw-enter-ms, 95ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kinetic-enter-slide {
+  animation: kinetic-word-slide var(--kw-enter-ms, 80ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kinetic-motion-blur {
+  animation-name: kinetic-word-slam, kinetic-blur-burst;
+  animation-duration: var(--kw-enter-ms, 85ms), var(--kw-blur-ms, 90ms);
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease-out;
+  animation-fill-mode: both, both;
+}
+
+/* Alight Motion / After Effects 3D Camera Whip Phrase Transitions */
+@keyframes kinetic-whip-left {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(-44px, 18px, -90px) rotateZ(-26deg) rotateY(22deg) scale3d(0.76, 0.76, 1);
+    filter: blur(5px);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(6px, -3px, 12px) rotateZ(2.5deg) rotateY(-3deg) scale3d(1.04, 1.04, 1);
+    filter: blur(0.6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateY(0deg) scale3d(1, 1, 1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes kinetic-whip-right {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(44px, -16px, -80px) rotateZ(28deg) rotateX(18deg) scale3d(0.78, 0.78, 1);
+    filter: blur(5px);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(-5px, 3px, 10px) rotateZ(-2.5deg) rotateX(-2deg) scale3d(1.03, 1.03, 1);
+    filter: blur(0.6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) scale3d(1, 1, 1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes kinetic-whip-90 {
+  0% {
+    opacity: 0.18;
+    transform: translate3d(0, 32px, 160px) rotateZ(-62deg) rotateX(-20deg) scale3d(1.42, 1.42, 1);
+    filter: blur(7px);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 8px) rotateZ(3deg) rotateX(2deg) scale3d(0.97, 0.97, 1);
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) scale3d(1, 1, 1);
+    filter: blur(0px);
+  }
+}
+
+.kinetic-camera-whip-left {
+  animation: kinetic-whip-left 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kinetic-camera-whip-right {
+  animation: kinetic-whip-right 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kinetic-camera-whip-90 {
+  animation: kinetic-whip-90 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Vivid RGB Chromatic Split Animation */
+@keyframes kinetic-rgb-shimmer {
+  0%,
+  100% {
+    filter: drop-shadow(-3px -1px 0 rgba(0, 245, 255, 0.88)) drop-shadow(3px 1px 0 rgba(255, 23, 68, 0.88));
+  }
+  50% {
+    filter: drop-shadow(3px -1px 0 rgba(0, 245, 255, 0.92)) drop-shadow(-3px 1px 0 rgba(255, 23, 68, 0.92));
+  }
+}
+
+.kinetic-rgb-subtle {
+  filter: drop-shadow(-1.5px 0 0 rgba(0, 245, 255, 0.72)) drop-shadow(1.5px 0 0 rgba(255, 29, 98, 0.72));
+}
+
+.kinetic-rgb-intense {
+  animation: kinetic-rgb-shimmer 1.35s ease-in-out infinite;
+}
+
+/* Pure GPU White Splash Screen Launch Animation (runs once on app open only) */
+@keyframes vw-splash-pop {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.72, 0.72, 1) translate3d(0, 14px, 0);
+  }
+  58% {
+    opacity: 1;
+    transform: scale3d(1.05, 1.05, 1) translate3d(0, -2px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vw-splash-glint-sweep {
+  0% {
+    transform: translate3d(-160%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  70% {
+    transform: translate3d(220%, 0, 0) skewX(-24deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes vw-splash-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vw-splash-logo-pop {
+  animation: vw-splash-pop 820ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.vw-splash-glint {
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+  animation: vw-splash-glint-sweep 1100ms 380ms ease-out both;
+  will-change: transform, opacity;
+}
+
+.vw-splash-text-rise {
+  animation: vw-splash-rise 620ms 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Smooth GPU-composited song title marquee */
+@keyframes vw-title-marquee {
+  0%,
+  14% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.vw-marquee-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 94%, transparent 100%);
+}
+
+.vw-marquee-track {
+  display: inline-flex;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+  animation: vw-title-marquee var(--vw-marquee-duration, 12s) linear infinite;
+}
+
+.vw-marquee-viewport:hover .vw-marquee-track,
+.vw-marquee-viewport.vw-marquee-paused .vw-marquee-track {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vinyl-spin,
+  .animate-ken-burns,
+  .animate-bass-pulse,
+  .vw-shining-text,
+  .vw-shine-sweep::after,
+  .vw-shine-sweep-slow::after,
+  .vw-wave-bar,
+  .vw-wave-bar-lg,
+  .vw-aurora-orbit,
+  .vw-aurora-orbit-reverse,
+  .vw-logo-halo,
+  .kinetic-enter-slam,
+  .kinetic-enter-flip,
+  .kinetic-enter-slide,
+  .kinetic-motion-blur,
+  .vw-marquee-track {
+    animation: none;
+  }
+
+  .vw-marquee-viewport {
+    -webkit-mask-image: none;
+    mask-image: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .vw-marquee-track {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .vw-marquee-duplicate {
+    display: none;
+  }
+}

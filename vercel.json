@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!assets/|pwa-|manifest\\.webmanifest|sw\\.js|workbox-|twa-manifest\\.json|\\.well-known/|uptodown/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
