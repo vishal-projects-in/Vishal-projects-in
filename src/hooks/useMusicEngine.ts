@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hasActiveDspEffect, VishalWaveDspChain } from '../lib/audioDsp';
-import { fetchJsonWithTimeout } from '../lib/network';
+import { fetchJsonWithTimeout, resolveApiUrl } from '../lib/network';
 import { getOfflinePlaybackUrls } from '../lib/offlineDb';
 import {
   getAdaptiveQualityLabel,
@@ -516,7 +516,7 @@ export function useMusicEngine({
           if (track.durationSeconds && track.durationSeconds > 20) {
             fallbackParams.set('duration', String(Math.round(track.durationSeconds)));
           }
-          const resilientUrl = `${data.streamUrl}${sep}${fallbackParams.toString()}`;
+          const resilientUrl = resolveApiUrl(`${data.streamUrl}${sep}${fallbackParams.toString()}`);
           if (resolvedStreamCacheRef.current.size >= 120) {
             const firstKey = resolvedStreamCacheRef.current.keys().next().value;
             if (firstKey) resolvedStreamCacheRef.current.delete(firstKey);

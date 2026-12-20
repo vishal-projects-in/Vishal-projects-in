@@ -26,7 +26,8 @@ const CONFIGURED_API_BASE = (
 let staticHostDetected =
   typeof window !== 'undefined' &&
   !CONFIGURED_API_BASE &&
-  ['file:', 'capacitor:', 'ionic:', 'app:'].includes(window.location.protocol);
+  (['file:', 'capacitor:', 'ionic:', 'app:'].includes(window.location.protocol) ||
+    Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()));
 
 export function isStaticHostMode(): boolean {
   return staticHostDetected;

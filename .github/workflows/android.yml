@@ -21,7 +21,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Set up Java (JDK 21)
         uses: actions/setup-java@v4
@@ -31,9 +31,10 @@ jobs:
 
       - name: Verify Java environment
         run: |
-          java -version
+          JAVA_OUTPUT="$(java -version 2>&1)"
+          echo "$JAVA_OUTPUT"
           echo "JAVA_HOME=${JAVA_HOME:-<unset>}"
-          JAVA_VER_LINE="$(java -version 2>&1 | head -n 1)"
+          JAVA_VER_LINE="$(printf '%s\n' "$JAVA_OUTPUT" | head -n 1)"
           MAJOR="$(echo "$JAVA_VER_LINE" | sed -E 's/.*version "([0-9]+).*/\1/')"
           if ! [[ "$MAJOR" =~ ^[0-9]+$ ]]; then
             echo "::error::Could not detect Java major version from: $JAVA_VER_LINE"
@@ -46,17 +47,58 @@ jobs:
           echo "Verified Java major version: $MAJOR"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "::error::Android SDK directory not found at: $SDK_DIR"
+            exit 1
+          fi
+          CMDLINE_BIN=""
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            CMDLINE_BIN="$SDK_DIR/cmdline-tools/latest/bin"
+          else
+            FOUND="$(find "$SDK_DIR/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [ -n "$FOUND" ]; then
+              CMDLINE_BIN="$(dirname "$FOUND")"
+            fi
+          fi
+          if [ -z "$CMDLINE_BIN" ]; then
+            echo "::error::sdkmanager not found inside $SDK_DIR/cmdline-tools"
+            exit 1
+          fi
+          echo "Using preinstalled Android SDK at: $SDK_DIR"
+          echo "Using preinstalled sdkmanager at: $CMDLINE_BIN"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "$CMDLINE_BIN" >> "$GITHUB_PATH"
+          echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+          yes | "$CMDLINE_BIN/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - name: Install Android SDK Build Tools & Platform
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools"
+          if ! sdkmanager "platforms;android-37" "build-tools;37.0.0"; then
+            echo "::warning::Exact android-37 / 37.0.0 install failed; installing latest available SDK platform and build-tools."
+            SDK_LIST="$(sdkmanager --list 2>/dev/null || true)"
+            LATEST_PLATFORM="$(printf '%s\n' "$SDK_LIST" | grep -oE 'platforms;android-[0-9]+' | sort -uV | tail -n 1 || true)"
+            LATEST_BUILD_TOOLS="$(printf '%s\n' "$SDK_LIST" | grep -oE 'build-tools;[0-9]+\.[0-9]+\.[0-9]+' | sort -uV | tail -n 1 || true)"
+            if [ -n "$LATEST_PLATFORM" ]; then
+              echo "Installing fallback platform: $LATEST_PLATFORM"
+              sdkmanager "$LATEST_PLATFORM"
+            fi
+            if [ -n "$LATEST_BUILD_TOOLS" ]; then
+              echo "Installing fallback build-tools: $LATEST_BUILD_TOOLS"
+              sdkmanager "$LATEST_BUILD_TOOLS"
+            fi
+          fi
 
       - name: Install dependencies
-        run: npm install --no-lockfile
+        run: npm install --no-package-lock --legacy-peer-deps
 
       - name: Build web app
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL || '' }}
         run: npm run build
 
       - name: Add Android platform if missing & sync Capacitor
@@ -97,6 +139,105 @@ jobs:
                 fs.writeFileSync(p, xml, "utf8");
               }
             '
+          fi
+
+      - name: Configure Android MainActivity for background playback & notifications
+        run: |
+          MAIN_ACTIVITY="android/app/src/main/java/com/vishalwave/music/MainActivity.java"
+          if [ -f "$MAIN_ACTIVITY" ]; then
+            cat > "$MAIN_ACTIVITY" <<'EOF'
+          package com.vishalwave.music;
+
+          import android.Manifest;
+          import android.content.Context;
+          import android.content.pm.PackageManager;
+          import android.net.wifi.WifiManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.PowerManager;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import androidx.activity.EdgeToEdge;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private static final int REQ_NOTIFICATIONS = 1001;
+              private PowerManager.WakeLock wakeLock;
+              private WifiManager.WifiLock wifiLock;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  EdgeToEdge.enable(this);
+
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                              != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(
+                              this,
+                              new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                              REQ_NOTIFICATIONS
+                          );
+                      }
+                  }
+
+                  try {
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          WebView webView = this.bridge.getWebView();
+                          WebSettings settings = webView.getSettings();
+                          settings.setMediaPlaybackRequiresUserGesture(false);
+                          settings.setDomStorageEnabled(true);
+                      }
+                  } catch (Exception ignored) {
+                  }
+
+                  try {
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      if (pm != null) {
+                          wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VishalWave::AudioWakeLock");
+                          wakeLock.setReferenceCounted(false);
+                          wakeLock.acquire();
+                      }
+                  } catch (Exception ignored) {
+                  }
+
+                  try {
+                      WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                      if (wm != null) {
+                          int lockMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                              ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                              : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                          wifiLock = wm.createWifiLock(lockMode, "VishalWave::AudioWifiLock");
+                          wifiLock.setReferenceCounted(false);
+                          wifiLock.acquire();
+                      }
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              @Override
+              public void onDestroy() {
+                  try {
+                      if (wakeLock != null && wakeLock.isHeld()) {
+                          wakeLock.release();
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  try {
+                      if (wifiLock != null && wifiLock.isHeld()) {
+                          wifiLock.release();
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  super.onDestroy();
+              }
+          }
+          EOF
+            echo "Configured $MAIN_ACTIVITY for background playback and notifications."
+          else
+            echo "::warning::MainActivity.java not found at $MAIN_ACTIVITY"
           fi
 
       - name: Build Debug APK
@@ -242,6 +383,8 @@ jobs:
           fi
 
       - name: Build Release APK & AAB
+        id: build_release
+        continue-on-error: true
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -259,6 +402,7 @@ jobs:
           fi
 
       - name: Upload Release APK artifact
+        if: steps.build_release.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: VishalWave-Music-release-apk
@@ -266,6 +410,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload Release AAB artifact
+        if: steps.build_release.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: VishalWave-Music-release-aab

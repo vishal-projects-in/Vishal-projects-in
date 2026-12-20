@@ -1,5 +1,5 @@
 import { ColorGradePreset } from '../types/music';
-import { isStaticHostMode } from './network';
+import { isStaticHostMode, resolveApiUrl } from './network';
 
 export interface DynamicPalette {
   primary: string;
@@ -185,6 +185,6 @@ export async function extractPaletteFromVideoId(videoId: string): Promise<Dynami
       resolve(PRESET_PALETTES.cyber_magenta);
     };
 
-    img.src = `/api/music/cover/${encodeURIComponent(videoId)}`;
+    img.src = resolveApiUrl(`/api/music/cover/${encodeURIComponent(videoId)}`);
   });
 }

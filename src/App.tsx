@@ -50,7 +50,7 @@ import { VishalWaveLogo } from './components/VishalWaveLogo';
 import { useLyricsEngine } from './hooks/useLyricsEngine';
 import { dedupeTrackList, useMusicEngine } from './hooks/useMusicEngine';
 import { useNetworkStatus } from './hooks/useNetworkStatus';
-import { fetchJsonWithTimeout, getFriendlyNetworkError, NetworkRequestError } from './lib/network';
+import { fetchJsonWithTimeout, getFriendlyNetworkError, NetworkRequestError, resolveApiUrl } from './lib/network';
 import {
   extractPaletteFromVideoId,
   paletteFromCustomColors,
@@ -2236,7 +2236,8 @@ export default function App() {
             : '';
         const ytHqDefault = ytVid ? `https://i.ytimg.com/vi/${ytVid}/hqdefault.jpg` : '';
         const ytSdDefault = ytVid ? `https://i.ytimg.com/vi/${ytVid}/sddefault.jpg` : '';
-        const sameOriginCover = ytVid ? new URL(`/api/music/cover/${ytVid}`, originBase).href : '';
+        const coverTarget = ytVid ? resolveApiUrl(`/api/music/cover/${ytVid}`) : '';
+        const sameOriginCover = coverTarget ? new URL(coverTarget, originBase).href : '';
 
         const cleanArt = artSrc.trim();
         const guessMime = (src: string): string =>
@@ -2298,7 +2299,8 @@ export default function App() {
     let resolvedArt = rawArt;
     if (rawArt && !rawArt.startsWith('blob:') && !rawArt.startsWith('data:')) {
       try {
-        resolvedArt = new URL(rawArt, window.location.origin).href;
+        const mappedArt = rawArt.startsWith('/api/') ? resolveApiUrl(rawArt) : rawArt;
+        resolvedArt = new URL(mappedArt, window.location.origin).href;
       } catch {
         resolvedArt = rawArt;
       }
