@@ -139,6 +139,51 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Patch plugin Gradle files for Gradle 9 / AGP 9 compatibility
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const targets = [
+              "node_modules/@anuradev/capacitor-background-mode/android/build.gradle",
+            ];
+            for (const p of targets) {
+              if (!fs.existsSync(p)) continue;
+              const orig = fs.readFileSync(p, "utf8");
+              const next = orig.replaceAll("proguard-android.txt", "proguard-android-optimize.txt");
+              if (next !== orig) {
+                fs.writeFileSync(p, next, "utf8");
+                console.log(`Patched proguard-android.txt -> proguard-android-optimize.txt in ${p}`);
+              }
+              const rulesPath = path.join(path.dirname(p), "proguard-rules.pro");
+              if (!fs.existsSync(rulesPath)) {
+                fs.writeFileSync(rulesPath, "", "utf8");
+                console.log(`Created empty ${rulesPath}`);
+              }
+            }
+            const scanDir = (dir) => {
+              if (!fs.existsSync(dir)) return;
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) {
+                  if (entry.name.startsWith("@")) {
+                    scanDir(full);
+                  } else {
+                    const gradle = path.join(full, "android", "build.gradle");
+                    if (fs.existsSync(gradle)) {
+                      const orig = fs.readFileSync(gradle, "utf8");
+                      if (orig.includes("proguard-android.txt")) {
+                        fs.writeFileSync(gradle, orig.replaceAll("proguard-android.txt", "proguard-android-optimize.txt"), "utf8");
+                        console.log(`Patched proguard-android.txt -> proguard-android-optimize.txt in ${gradle}`);
+                      }
+                    }
+                  }
+                }
+              }
+            };
+            scanDir("node_modules");
+          '
+
       - name: Ensure Android background audio, notification, storage & battery permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
