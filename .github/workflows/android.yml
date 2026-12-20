@@ -76,21 +76,52 @@ jobs:
 
       - name: Install Android SDK Build Tools & Platform
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platform-tools"
-          if ! sdkmanager "platforms;android-37" "build-tools;37.0.0"; then
-            echo "::warning::Exact android-37 / 37.0.0 install failed; installing latest available SDK platform and build-tools."
-            SDK_LIST="$(sdkmanager --list 2>/dev/null || true)"
-            LATEST_PLATFORM="$(printf '%s\n' "$SDK_LIST" | grep -oE 'platforms;android-[0-9]+' | sort -uV | tail -n 1 || true)"
-            LATEST_BUILD_TOOLS="$(printf '%s\n' "$SDK_LIST" | grep -oE 'build-tools;[0-9]+\.[0-9]+\.[0-9]+' | sort -uV | tail -n 1 || true)"
-            if [ -n "$LATEST_PLATFORM" ]; then
-              echo "Installing fallback platform: $LATEST_PLATFORM"
-              sdkmanager "$LATEST_PLATFORM"
-            fi
-            if [ -n "$LATEST_BUILD_TOOLS" ]; then
-              echo "Installing fallback build-tools: $LATEST_BUILD_TOOLS"
-              sdkmanager "$LATEST_BUILD_TOOLS"
-            fi
+          SDK_LIST="$(sdkmanager --list 2>/dev/null || true)"
+          AVAILABLE_PLATFORMS="$(printf '%s\n' "$SDK_LIST" | awk '{print $1}' | grep -E '^platforms;android-[0-9]+(\.[0-9]+)*$' | sort -uV || true)"
+          AVAILABLE_BUILD_TOOLS="$(printf '%s\n' "$SDK_LIST" | awk '{print $1}' | grep -E '^build-tools;[0-9]+\.[0-9]+\.[0-9]+$' | sort -uV || true)"
+
+          echo "Available Android SDK platforms (top 8):"
+          printf '%s\n' "$AVAILABLE_PLATFORMS" | tail -n 8
+          echo "Available Android build-tools (top 8):"
+          printf '%s\n' "$AVAILABLE_BUILD_TOOLS" | tail -n 8
+
+          PICK_PLATFORM="$(printf '%s\n' "$AVAILABLE_PLATFORMS" | grep -E '^platforms;android-37$' | head -n 1 || true)"
+          if [ -z "$PICK_PLATFORM" ]; then
+            PICK_PLATFORM="$(printf '%s\n' "$AVAILABLE_PLATFORMS" | grep -E '^platforms;android-37\.0$' | head -n 1 || true)"
+          fi
+          if [ -z "$PICK_PLATFORM" ]; then
+            PICK_PLATFORM="$(printf '%s\n' "$AVAILABLE_PLATFORMS" | grep -E '^platforms;android-37\.' | tail -n 1 || true)"
+          fi
+          if [ -z "$PICK_PLATFORM" ]; then
+            PICK_PLATFORM="$(printf '%s\n' "$AVAILABLE_PLATFORMS" | grep -E '^platforms;android-36(\.|$)' | tail -n 1 || true)"
+          fi
+          if [ -z "$PICK_PLATFORM" ]; then
+            PICK_PLATFORM="$(printf '%s\n' "$AVAILABLE_PLATFORMS" | tail -n 1 || true)"
+          fi
+
+          PICK_BUILD_TOOLS="$(printf '%s\n' "$AVAILABLE_BUILD_TOOLS" | grep -E '^build-tools;37\.0\.0$' | head -n 1 || true)"
+          if [ -z "$PICK_BUILD_TOOLS" ]; then
+            PICK_BUILD_TOOLS="$(printf '%s\n' "$AVAILABLE_BUILD_TOOLS" | grep -E '^build-tools;37\.' | tail -n 1 || true)"
+          fi
+          if [ -z "$PICK_BUILD_TOOLS" ]; then
+            PICK_BUILD_TOOLS="$(printf '%s\n' "$AVAILABLE_BUILD_TOOLS" | tail -n 1 || true)"
+          fi
+
+          echo "Selected platform: ${PICK_PLATFORM:-<none>}"
+          echo "Selected build-tools: ${PICK_BUILD_TOOLS:-<none>}"
+
+          if [ -n "$PICK_PLATFORM" ]; then
+            sdkmanager "$PICK_PLATFORM" || echo "::warning::Failed to install $PICK_PLATFORM; Gradle will attempt SDK resolution."
+          else
+            echo "::warning::No matching Android platform found in sdkmanager --list."
+          fi
+
+          if [ -n "$PICK_BUILD_TOOLS" ]; then
+            sdkmanager "$PICK_BUILD_TOOLS" || echo "::warning::Failed to install $PICK_BUILD_TOOLS; Gradle will attempt SDK resolution."
+          else
+            echo "::warning::No matching Android build-tools found in sdkmanager --list."
           fi
 
       - name: Install dependencies
