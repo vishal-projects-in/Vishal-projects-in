@@ -292,7 +292,91 @@ function decodeHtmlEntitiesQuick(input: string): string {
     .replace(/&gt;/g, '>');
 }
 
-const VARIANT_RE = /\b(remix|lofi|lo-fi|slowed|reverb|8d|16d|karaoke|instrumental|cover|sped up|nightcore|unplugged|reprise)\b/i;
+const VARIANT_RE =
+  /\b(remix|lofi|lo-fi|slowed|reverb|8d|16d|karaoke|instrumental|cover|sped up|speed up|nightcore|unplugged|reprise|hyperpop|ambient|techno|phonk|drill|hardstyle|bootleg|flip|mashup|edit|version|tribute|parody|piano|guitar|violin|flute|saxophone|cello|harp|music box|8-bit|chiptune|noteblock|tutorial|backing|acapella|a cappella|ringtone|bgm|live|concert|acoustic|orchestral|symphonic|cinematic|dj mix|club mix|extended mix|originally performed|originally perfomed|ultra gaming)\b/i;
+
+const ARTIST_VARIANT_RE =
+  /\b(karaoke|noteblock|speedicore|nightcore|lofi|lo-fi|8d|ambient|tribute|instrumental|cover|piano|guitar|violin|flute|relaxing|study)\b/i;
+
+const GENERIC_ARTIST_TOKENS = new Set([
+  'topic', 'official', 'vevo', 'music', 'video', 'audio', 'records', 'record',
+  'india', 'the', 'and', 'ft', 'feat', 'featuring', 'presents', 'entertainment',
+  'studio', 'studios', 'channel', 'productions', 'production', 'films', 'film',
+  'pictures', 'sound', 'sounds', 'media', 'digital', 'label', 'original',
+]);
+
+const COMMON_SURNAME_TOKENS = new Set([
+  'singh', 'kumar', 'sharma', 'verma', 'khan', 'kapoor', 'reddy', 'rao', 'nair',
+  'iyer', 'patel', 'das', 'roy', 'dev', 'sen', 'raj', 'bose', 'jain', 'gupta',
+  'mehta', 'malik', 'gill', 'sandhu', 'sidhu', 'kaur', 'bhat', 'prasad', 'mishra',
+  'yadav', 'joshi', 'pandey', 'shukla', 'tiwari', 'ali', 'ahmed', 'mirza', 'shah',
+  'sheikh', 'shetty', 'hegde', 'menon', 'pillai', 'varma', 'arora', 'malhotra',
+  'bhatia', 'khanna', 'chopra', 'sinha', 'sahu', 'dutta', 'ghosh', 'chatterjee',
+  'banerjee', 'mukherjee', 'desai', 'kulkarni', 'patil', 'chavan', 'more', 'naik',
+  'kiran', 'arjun', 'rohit', 'rahul', 'amit', 'vijay', 'ajay', 'sanjay', 'ravi',
+  'kajal', 'neha', 'pooja', 'priya', 'ananya', 'shruti', 'sai', 'shree', 'sri',
+  'dj', 'mc', 'lil', 'big', 'mr', 'ms', 'dr',
+]);
+
+function hasStrictArtistMatch(reqArtist: string, candArtist: string): boolean {
+  const reqRaw = collapseDottedAcronyms(reqArtist || '')
+    .replace(/\s*-\s*Topic$/i, '')
+    .replace(/\b(?:VEVO|Official)\b/gi, '')
+    .trim();
+  if (!reqRaw) return true;
+
+  const candNorm = collapseDottedAcronyms(candArtist || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!candNorm) return false;
+  const candTokenSet = new Set(candNorm.split(' ').filter(Boolean));
+  const candPadded = ` ${candNorm} `;
+
+  // Split multi-artist YouTube credits (e.g. "Jasleen Royal & Arijit Singh") into individual artists
+  const reqArtists = reqRaw
+    .split(/[,&|;/]+|\s+(?:and|feat\.?|ft\.?|with|x)\s+/i)
+    .map((s) =>
+      s
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .filter((s) => s.length >= 2);
+
+  for (const single of reqArtists) {
+    const tokens = single
+      .split(' ')
+      .filter((t) => t.length >= 2 && !GENERIC_ARTIST_TOKENS.has(t));
+    if (tokens.length === 0) continue;
+
+    // 1. Full phrase match (e.g., "arijit singh", "imagine dragons", "ed sheeran", "vijay prakash")
+    if (candPadded.includes(` ${tokens.join(' ')} `)) {
+      return true;
+    }
+
+    // 2. For multi-word names, require at least 2 tokens matching (prevents "Arijit Singh" matching "Lipci Singh")
+    if (tokens.length >= 2) {
+      const matched = tokens.filter((t) => candTokenSet.has(t));
+      if (matched.length >= 2) return true;
+      continue;
+    }
+
+    // 3. Single-word artist (e.g., "Marshmello", "Pritam", "Mithoon", "Anirudh")
+    const onlyTok = tokens[0];
+    if (
+      onlyTok.length >= 4 &&
+      !COMMON_SURNAME_TOKENS.has(onlyTok) &&
+      candTokenSet.has(onlyTok)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 function scoreStreamCandidate(params: {
   reqTitle: string;
@@ -301,60 +385,93 @@ function scoreStreamCandidate(params: {
   candTitle: string;
   candArtist: string;
   candDurationSec: number;
+  candLanguage?: string;
+  candMeta?: string;
 }): number {
-  const { reqTitle, reqArtist, reqDurationSec, candTitle, candArtist, candDurationSec } = params;
+  const {
+    reqTitle,
+    reqArtist,
+    reqDurationSec,
+    candTitle,
+    candArtist,
+    candDurationSec,
+    candLanguage = '',
+    candMeta = '',
+  } = params;
   if (!candTitle || candDurationSec < 60) return -1000;
 
+  const reqHay = `${reqTitle} ${reqArtist}`;
+  // Reject covers, edits, ambient/hyperpop/nightcore/karaoke/instrumental/live versions unless explicitly requested
   if (VARIANT_RE.test(candTitle) && !VARIANT_RE.test(reqTitle)) {
+    return -500;
+  }
+  if (candMeta && VARIANT_RE.test(candMeta) && !VARIANT_RE.test(reqTitle)) {
+    return -500;
+  }
+  if (ARTIST_VARIANT_RE.test(candArtist) && !VARIANT_RE.test(reqHay)) {
+    return -500;
+  }
+  if (
+    candLanguage.toLowerCase() === 'instrumental' &&
+    !/\b(instrumental|bgm|theme|karaoke|piano|guitar|violin|flute|lofi|lo-fi|ambient|soundtrack|score|ost)\b/i.test(reqHay)
+  ) {
     return -500;
   }
 
   const reqTokens = normalizeMatchTokens(reqTitle);
-  const candLower = cleanQueryTitle(candTitle).toLowerCase();
-  const candTokens = new Set(normalizeMatchTokens(candTitle));
+  const candTokenArr = normalizeMatchTokens(candTitle);
+  const candTokens = new Set(candTokenArr);
+  const normReqExact = collapseDottedAcronyms(cleanQueryTitle(reqTitle)).toLowerCase().replace(/\s+/g, ' ').trim();
+  const normCandExact = collapseDottedAcronyms(cleanQueryTitle(candTitle)).toLowerCase().replace(/\s+/g, ' ').trim();
 
-  if (reqTokens.length === 0) return -200;
+  if (reqTokens.length === 0 || candTokenArr.length === 0) return -200;
 
+  // Forward title recall: all core requested words must appear in candidate title
   let titleHits = 0;
   for (const tok of reqTokens) {
-    if (candTokens.has(tok) || (tok.length >= 4 && candLower.includes(tok))) {
+    if (candTokens.has(tok)) {
       titleHits += 1;
     }
   }
-
   const hitRatio = titleHits / reqTokens.length;
-  if (reqTokens.length <= 2 && titleHits < reqTokens.length) return -300;
-  if (hitRatio < 0.65) return -300;
+  if (reqTokens.length <= 3 && titleHits < reqTokens.length) return -300;
+  if (hitRatio < 0.85) return -300;
 
-  let score = hitRatio * 100;
-  const normReqExact = collapseDottedAcronyms(cleanQueryTitle(reqTitle)).toLowerCase().replace(/\s+/g, ' ').trim();
-  const normCandExact = collapseDottedAcronyms(cleanQueryTitle(candTitle)).toLowerCase().replace(/\s+/g, ' ').trim();
-  if (normCandExact === normReqExact || candLower === cleanQueryTitle(reqTitle).toLowerCase()) {
-    score += 48;
+  // Backward title precision: prevent "Tum Hi Ho" matching "Tum Hi Ho Bandhu" or "Alone" matching "Alone Again"
+  const reqTokenSet = new Set(reqTokens);
+  let extraCandTokens = 0;
+  for (const cTok of candTokenArr) {
+    if (!reqTokenSet.has(cTok)) extraCandTokens += 1;
+  }
+  const candPrecision = (candTokenArr.length - extraCandTokens) / candTokenArr.length;
+  if (reqTokens.length === 1 && extraCandTokens > 0) return -350;
+  if (reqTokens.length <= 3 && extraCandTokens > 1) return -350;
+  if (candPrecision < 0.7) return -350;
+
+  // Strict artist verification: NEVER substitute a different singer or cover!
+  const artistTokens = normalizeMatchTokens(reqArtist).filter(
+    (t) => !GENERIC_ARTIST_TOKENS.has(t)
+  );
+  if (artistTokens.length > 0 && !hasStrictArtistMatch(reqArtist, candArtist)) {
+    return -500;
   }
 
-  const artistTokens = normalizeMatchTokens(reqArtist).filter(
-    (t) => !['topic', 'official', 'vevo', 'music', 'video', 'audio', 'records', 'india'].includes(t)
-  );
-  const candArtistLower = collapseDottedAcronyms(candArtist).toLowerCase();
+  let score = hitRatio * 100;
+  if (normCandExact === normReqExact) {
+    score += 55;
+  } else {
+    score += candPrecision * 30;
+  }
+  score -= extraCandTokens * 18;
+
   if (artistTokens.length > 0) {
-    let artistHits = 0;
-    for (const at of artistTokens) {
-      if (candArtistLower.includes(at)) {
-        artistHits += 1;
-        score += 36;
-      }
-    }
-    if (artistHits === 0) {
-      score -= 65;
-    } else if (artistHits >= Math.min(2, artistTokens.length)) {
-      score += 30;
-    }
+    score += 55;
   }
 
   if (reqDurationSec > 60) {
     const diff = Math.abs(candDurationSec - reqDurationSec);
-    if (diff > 35) return -400;
+    // Studio audio vs YouTube Topic normally differs by 0-8s; allow up to 22s for MV intros/outros
+    if (diff > 22) return -400;
     if (diff <= 5) score += 45;
     else if (diff <= 12) score += 25;
     else score -= diff;
@@ -403,13 +520,17 @@ export function getResolvedStreamByToken(token: string): ResolvedAudioStream | n
 interface SaavnRawSong {
   title?: string;
   song?: string;
+  subtitle?: string;
+  language?: string;
   more_info?: {
     encrypted_media_url?: string;
     duration?: string | number;
+    album?: string;
     '320kbps'?: string | boolean;
     artistMap?: {
       primary_artists?: Array<{ name?: string }>;
       singers?: Array<{ name?: string }>;
+      featured_artists?: Array<{ name?: string }>;
     };
   };
   primary_artists?: string;
@@ -438,7 +559,7 @@ async function resolveFromOfficialJioSaavn(
         api_version: '4',
         ctx: 'web6dot0',
         q: term,
-        n: '6',
+        n: '10',
       });
       const res = await fetch(`https://www.jiosaavn.com/api.php?${params.toString()}`, {
         headers: {
@@ -470,9 +591,15 @@ async function resolveFromOfficialJioSaavn(
         const artistList = [
           ...(item.more_info?.artistMap?.primary_artists || []).map((a) => a.name || ''),
           ...(item.more_info?.artistMap?.singers || []).map((a) => a.name || ''),
+          ...(item.more_info?.artistMap?.featured_artists || []).map((a) => a.name || ''),
         ].filter(Boolean);
         const candArtist = decodeHtmlEntitiesQuick(
-          artistList.join(', ') || String(item.primary_artists || item.singers || '').trim()
+          Array.from(new Set(artistList)).join(', ') ||
+            String(item.primary_artists || item.singers || '').trim()
+        );
+        const candLanguage = String(item.language || '').trim();
+        const candMeta = decodeHtmlEntitiesQuick(
+          `${item.subtitle || ''} ${item.more_info?.album || ''}`.trim()
         );
 
         const score = scoreStreamCandidate({
@@ -482,8 +609,10 @@ async function resolveFromOfficialJioSaavn(
           candTitle,
           candArtist,
           candDurationSec: dur,
+          candLanguage,
+          candMeta,
         });
-        if (score < 40) continue;
+        if (score < 115) continue;
 
         const has320 =
           item.more_info?.['320kbps'] === 'true' || item.more_info?.['320kbps'] === true;
@@ -543,6 +672,9 @@ async function resolveFromSaavnMirror(
           results?: Array<{
             name?: string;
             duration?: number;
+            language?: string;
+            label?: string;
+            album?: { name?: string };
             primaryArtists?: string;
             artists?: { primary?: Array<{ name?: string }> };
             downloadUrl?: Array<{ quality?: string; url?: string; link?: string }>;
@@ -585,6 +717,7 @@ async function resolveFromSaavnMirror(
           ).trim()
         );
 
+        const candMeta = decodeHtmlEntitiesQuick(String(item.label || item.album?.name || '').trim());
         const score = scoreStreamCandidate({
           reqTitle,
           reqArtist,
@@ -592,8 +725,10 @@ async function resolveFromSaavnMirror(
           candTitle,
           candArtist,
           candDurationSec: dur,
+          candLanguage: String(item.language || '').trim(),
+          candMeta,
         });
-        if (score < 40) continue;
+        if (score < 115) continue;
 
         const kbps = parseKbps(picked?.quality) || 160;
         if (!best || score > best.score) {

@@ -2605,22 +2605,31 @@ async function startServer() {
         const typeScore = (c: MusicTrackPayload) => {
           const hay = `${c.rawTitle || ''} ${c.title || ''} ${c.artist || ''}`.toLowerCase();
           if (dspMix === 'video') {
-            let s = c.isTopicAudio ? -60 : 12;
-            if (/\b(official\s*music\s*video|official\s*video|full\s*video\s*song|4k\s*video|official\s*4k|video\s*song|vevo|sony\s*music|t-series|zee\s*music|yrf|saregama|aditya\s*music|lahari|anand\s*audio|tips\s*official|think\s*music)\b/i.test(hay)) {
-              s += 55;
+            let s = c.isTopicAudio ? -75 : 14;
+            if (/\b(official\s*music\s*video|official\s*video|full\s*video\s*song|official\s*4k|4k\s*video|video\s*song)\b/i.test(hay)) {
+              s += 42;
             }
-            if (/\b(7clouds|lyric(?:s|al)?|audio\s*(?:only|song)?|provided\s*to\s*youtube|-\s*topic|jukebox|status)\b/i.test(hay) &&
-              !/\b(official\s*music\s*video|official\s*video|full\s*video)\b/i.test(hay)) {
-              s -= 65;
+            if (/\b(4k|uhd|2160p|1080p|full\s*hd)\b/i.test(hay)) {
+              s += 22;
             }
-            if (c.views > 5_000_000) s += 10;
+            if (/\b(vevo|sony\s*music|t-series|zee\s*music|yrf|saregama|aditya\s*music|lahari|anand\s*audio|mrt\s*music|junglee\s*music|tips\s*official|think\s*music|speed\s*records|white\s*hill|jass\s*records|times\s*music|eros\s*now|dharma|svf|geet\s*mp3|desi\s*melodies|prk\s*audio|a2\s*music|jhankar\s*music|ashwini|geetha\s*arts|universal\s*music|warner\s*music|atlantic\s*records|columbia\s*records|republic\s*records|interscope|def\s*jam|hybe|jyp|smtown|yg\s*entertainment)\b/i.test(hay)) {
+              s += 40;
+            }
+            if (
+              /\b(7clouds|lyric(?:s|al)?|audio\s*(?:only|song)?|provided\s*to\s*youtube|-\s*topic|jukebox|whatsapp\s*status|status|shorts?|teaser|promo|trailer|reaction|cover|karaoke|making|behind\s*the\s*scenes|interview|reel|ringtone|lofi|slowed|reverb|8d)\b/i.test(hay) &&
+              !/\b(official\s*music\s*video|official\s*video|full\s*video\s*song)\b/i.test(hay)
+            ) {
+              s -= 75;
+            }
+            if (c.views > 5_000_000) s += 12;
+            if (c.views > 25_000_000) s += 10;
             return s;
           }
           return c.isTopicAudio ? 45 : -5;
         };
         const durPenalty = (c: MusicTrackPayload) =>
           expectedDuration > 30 && c.durationSeconds > 30 && dspMix !== 'slowed'
-            ? Math.min(40, Math.abs(c.durationSeconds - expectedDuration) * 0.6)
+            ? Math.min(40, Math.abs(c.durationSeconds - expectedDuration) * 0.45)
             : 0;
         return typeScore(b) - durPenalty(b) - (typeScore(a) - durPenalty(a));
       });
@@ -2665,11 +2674,12 @@ async function startServer() {
       }
 
       if (dspMix === 'video') {
-        const [vidHits, ytPubHits] = await Promise.all([
+        const [vidHits, ytPubHits, hd4kHits] = await Promise.all([
           searchMusicTracks(`${cleanTitle} ${shortArtist} official music video`, 10, { mediaType: 'video' }, 'video'),
           searchViaYouTubePublic(`${cleanTitle} ${shortArtist} official video song`, 10, { mediaType: 'video' }),
+          searchViaYouTubePublic(`${cleanTitle} ${shortArtist} official 4K music video`, 10, { mediaType: 'video' }),
         ]);
-        const match = await pickVerifiedMatch([...vidHits, ...ytPubHits]);
+        const match = await pickVerifiedMatch([...hd4kHits, ...vidHits, ...ytPubHits]);
         if (match) return res.json({ track: match });
         const fallbackVideo = await searchMusicTracks(`${cleanTitle} ${shortArtist} video song`, 10, { mediaType: 'video' }, 'none');
         const fbMatch = await pickVerifiedMatch(fallbackVideo);

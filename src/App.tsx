@@ -32,8 +32,28 @@ import {
   X,
 } from 'lucide-react';
 import { BackgroundMode } from '@anuradev/capacitor-background-mode';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+interface NativeMediaPlaybackPlugin {
+  updateState: (opts: {
+    title: string;
+    artist: string;
+    album: string;
+    artworkUrl: string;
+    isPlaying: boolean;
+    durationMs: number;
+    positionMs: number;
+  }) => Promise<void>;
+  stop: () => Promise<void>;
+  addListener: (
+    eventName: 'mediaAction',
+    listener: (data: { action?: string; positionSec?: number }) => void
+  ) => Promise<{ remove: () => Promise<void> }>;
+}
+
+const NativeMediaPlayback = registerPlugin<NativeMediaPlaybackPlugin>('MediaPlayback');
 import { ArtworkImage } from './components/ArtworkImage';
 import { DownloadModeModal } from './components/DownloadModeModal';
 import { GuestLoginModal } from './components/GuestLoginModal';
@@ -468,7 +488,7 @@ export default function App() {
           if (
             track.durationSeconds > 20 &&
             data.track.durationSeconds > 20 &&
-            Math.abs(track.durationSeconds - data.track.durationSeconds) > 45
+            Math.abs(track.durationSeconds - data.track.durationSeconds) > 90
           ) {
             return;
           }
@@ -2404,23 +2424,49 @@ export default function App() {
     };
   }, []);
 
-  // 4. Native Android Background & Screen-Off Playback (@anuradev/capacitor-background-mode)
-  // Safely no-ops on web browsers while keeping the Android WebView & audio awake when locked.
+  // 4. Native Android MediaPlaybackService (MediaSessionCompat + MediaStyle Notification + Control Center + WakeLock)
+  // On Android APKs, System WebView does NOT expose navigator.mediaSession in Control Center / Lock Screen,
+  // so this native plugin publishes a real foreground mediaPlayback notification with artwork and Prev/Play-Pause/Next controls.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('MediaPlayback')) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    let mounted = true;
+    void NativeMediaPlayback.addListener('mediaAction', (data) => {
+      if (!data?.action) return;
+      if (data.action === 'play') mediaControlRefs.current.resumePlayback();
+      else if (data.action === 'pause' || data.action === 'stop') mediaControlRefs.current.pausePlayback();
+      else if (data.action === 'prev') mediaControlRefs.current.playPrevious();
+      else if (data.action === 'next') mediaControlRefs.current.playNext();
+      else if (data.action === 'seek' && typeof data.positionSec === 'number' && Number.isFinite(data.positionSec)) {
+        mediaControlRefs.current.seekTo(data.positionSec);
+      }
+    })
+      .then((h) => {
+        if (mounted) handle = h;
+        else void h.remove();
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+      if (handle) void handle.remove();
+    };
+  }, []);
+
   const backgroundModeEnabledRef = useRef(false);
   useEffect(() => {
-    const cap =
-      typeof window !== 'undefined'
-        ? (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
-        : undefined;
-    const isNativeAndroid = Boolean(cap?.isNativePlatform?.());
-    if (!isNativeAndroid) return;
+    const isNative = Capacitor.isNativePlatform();
+    if (!isNative) return;
 
+    const hasNativeMediaService = Capacitor.isPluginAvailable('MediaPlayback');
     const track = engine.currentTrack;
     let cancelled = false;
 
-    const syncBackgroundMode = async () => {
+    const syncNativeBackgroundAndControls = async () => {
       try {
         if (!track) {
+          if (hasNativeMediaService) {
+            await NativeMediaPlayback.stop().catch(() => undefined);
+          }
           if (backgroundModeEnabledRef.current) {
             backgroundModeEnabledRef.current = false;
             await BackgroundMode.disable();
@@ -2429,8 +2475,37 @@ export default function App() {
         }
 
         const title = formatMediaSessionTitle(track);
-        const text = formatMediaSessionArtistLine(track);
+        const artist = formatMediaSessionArtistLine(track);
+        const album = formatMediaSessionAlbum(track);
+        const rawArt =
+          engine.activeCoverOverride ||
+          track.highResThumbnail ||
+          track.thumbnail ||
+          (track.videoId && !track.isLocalFile
+            ? `https://i.ytimg.com/vi/${encodeURIComponent(track.originalVideoId || track.videoId)}/hqdefault.jpg`
+            : '');
+        const artworkUrl =
+          rawArt && /^https?:\/\//i.test(rawArt)
+            ? rawArt
+            : track.videoId && !track.isLocalFile
+              ? `https://i.ytimg.com/vi/${encodeURIComponent(track.originalVideoId || track.videoId)}/hqdefault.jpg`
+              : '';
 
+        if (hasNativeMediaService) {
+          await NativeMediaPlayback.updateState({
+            title,
+            artist,
+            album,
+            artworkUrl,
+            isPlaying: Boolean(engine.isPlaying || engine.isBuffering),
+            durationMs: Math.max(0, Math.round((engine.duration || track.durationSeconds || 0) * 1000)),
+            positionMs: Math.max(0, Math.round((engine.currentTime || 0) * 1000)),
+          });
+          // MediaPlaybackService owns the foreground notification & wake lock — avoid duplicate notifications.
+          return;
+        }
+
+        // Fallback if native MediaPlayback plugin isn't present in an older APK build
         if (engine.isPlaying) {
           if (!backgroundModeEnabledRef.current) {
             try {
@@ -2439,12 +2514,12 @@ export default function App() {
                 await BackgroundMode.requestNotificationsPermission();
               }
             } catch {
-              // Proceed even if permission prompt is unavailable on older Android versions
+              // Proceed on older Android versions
             }
             if (cancelled) return;
             await BackgroundMode.enable({
               title,
-              text,
+              text: artist,
               subText: 'Vishal Wave',
               resume: true,
               silent: false,
@@ -2460,19 +2535,19 @@ export default function App() {
             try {
               await BackgroundMode.disableWebViewOptimizations();
             } catch {
-              // Optional optimization hint; safe to ignore on unsupported devices
+              // Safe to ignore on unsupported devices
             }
           } else {
             await BackgroundMode.updateNotification({
               title,
-              text,
+              text: artist,
               subText: 'Vishal Wave',
             });
           }
         } else if (backgroundModeEnabledRef.current) {
           await BackgroundMode.updateNotification({
             title,
-            text: `Paused · ${text}`,
+            text: `Paused · ${artist}`,
             subText: 'Vishal Wave',
           });
         }
@@ -2481,16 +2556,26 @@ export default function App() {
       }
     };
 
-    void syncBackgroundMode();
+    void syncNativeBackgroundAndControls();
     return () => {
       cancelled = true;
     };
   }, [
+    engine.activeCoverOverride,
     engine.isPlaying,
+    engine.isBuffering,
+    engine.duration,
+    Math.floor((engine.currentTime || 0) / 5),
     engine.currentTrack?.id,
     engine.currentTrack?.title,
     engine.currentTrack?.artist,
     engine.currentTrack?.album,
+    engine.currentTrack?.thumbnail,
+    engine.currentTrack?.highResThumbnail,
+    engine.currentTrack?.videoId,
+    engine.currentTrack?.originalVideoId,
+    engine.currentTrack?.durationSeconds,
+    engine.currentTrack?.isLocalFile,
   ]);
 
   // Refs for stable companion video player callbacks synchronized to the master audio clock
@@ -2568,7 +2653,7 @@ export default function App() {
             return;
           }
           const vidSec = player.getCurrentTime?.();
-          if (!Number.isFinite(vidSec) || Math.abs(vidSec - masterSec) > 1.4) {
+          if (!Number.isFinite(vidSec) || (Math.abs(vidSec - masterSec) > 2.8 && Date.now() - lastVideoSeekStampRef.current > 5000)) {
             player.seekTo(masterSec, true);
             lastVideoSeekStampRef.current = Date.now();
           }
@@ -2665,8 +2750,8 @@ export default function App() {
                     const vidSec = p.getCurrentTime();
                     if (
                       Number.isFinite(vidSec) &&
-                      Math.abs(vidSec - liveSec) > 1.4 &&
-                      Date.now() - lastVideoSeekStampRef.current > 2500
+                      Math.abs(vidSec - liveSec) > 2.8 &&
+                      Date.now() - lastVideoSeekStampRef.current > 5000
                     ) {
                       p.seekTo(liveSec, true);
                       lastVideoSeekStampRef.current = Date.now();
@@ -2725,8 +2810,8 @@ export default function App() {
         const videoSec = player.getCurrentTime();
         if (
           Number.isFinite(videoSec) &&
-          Math.abs(videoSec - masterSec) > 1.8 &&
-          Date.now() - lastVideoSeekStampRef.current > 3000
+          Math.abs(videoSec - masterSec) > 2.8 &&
+          Date.now() - lastVideoSeekStampRef.current > 5000
         ) {
           player.seekTo(masterSec, true);
           lastVideoSeekStampRef.current = Date.now();
